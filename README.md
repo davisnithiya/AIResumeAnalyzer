@@ -40,4 +40,4 @@ This project is an AI-powered Resume Analyzer built with Java 17, Spring Boot, P
 
 ---
 
-*This project demonstrates prompt engineering, text comparison, and AI integration.*
+
