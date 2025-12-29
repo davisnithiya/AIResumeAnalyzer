@@ -1,0 +1,5 @@
+com\resumeanalyzer\controller\ResumeAnalyzerController.class
+com\resumeanalyzer\AiResumeAnalyzerApplication.class
+com\resumeanalyzer\repository\ResumeAnalysisRepository.class
+com\resumeanalyzer\service\ResumeAnalyzerService.class
+com\resumeanalyzer\model\ResumeAnalysis.class

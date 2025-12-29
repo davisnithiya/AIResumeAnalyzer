@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 0; }
+        .container { max-width: 500px; margin: 40px auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 32px; }
+        h2 { text-align: center; color: #2d3a4b; }
+        label { display: block; margin-top: 18px; color: #2d3a4b; }
+        input[type="file"], textarea { width: 100%; margin-top: 8px; }
+        textarea { min-height: 80px; resize: vertical; }
+        button { margin-top: 24px; width: 100%; padding: 12px; background: #0073b1; color: #fff; border: none; border-radius: 4px; font-size: 1rem; cursor: pointer; }
+        button:disabled { background: #b0b8c1; }
+        .result { margin-top: 32px; background: #eaf6ff; padding: 16px; border-radius: 6px; }
+        .score { font-size: 1.2em; color: #0073b1; }
+        .suggestions { margin-top: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>AI Resume Analyzer</h2>
+        <form id="analyzeForm">
+            <label for="resume">Upload Resume (PDF):</label>
+            <input type="file" id="resume" name="resume" accept="application/pdf" required>
+            <label for="jd">Paste Job Description:</label>
+            <textarea id="jd" name="jd" placeholder="Paste job description here..." required></textarea>
+            <button type="submit">Analyze Resume</button>
+        </form>
+        <div id="result" class="result" style="display:none">
+            <div class="score"></div>
+            <div class="suggestions"></div>
+        </div>
+    </div>
+    <script>
+    document.getElementById('analyzeForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const form = e.target;
+        const fileInput = form.resume;
+        const jd = form.jd.value;
+        if (!fileInput.files.length) return;
+        const formData = new FormData();
+        formData.append('resume', fileInput.files[0]);
+        formData.append('jobDescription', jd);
+        const button = form.querySelector('button');
+        button.disabled = true;
+        button.textContent = 'Analyzing...';
+        try {
+            const response = await fetch('/api/analyze', {
+                method: 'POST',
+                body: formData
+            });
+            if (!response.ok) throw new Error('Failed to analyze resume');
+            const data = await response.json();
+            document.getElementById('result').style.display = 'block';
+            document.querySelector('.score').textContent = 'Score: ' + (data.score ?? 'N/A');
+            let suggestions = 'Suggestions: ' + (data.suggestions ?? 'No suggestions available.');
+            if (data.missingKeywords && data.missingKeywords.length > 0) {
+                suggestions += '\n\nMissing keywords: ' + data.missingKeywords.join(', ');
+                suggestions += '\n';
+                suggestions += '<button id="generateResumeBtn">Generate New Resume with Keywords</button>';
+            }
+            document.querySelector('.suggestions').innerHTML = suggestions.replace(/\n/g, '<br>');
+
+            if (data.missingKeywords && data.missingKeywords.length > 0) {
+                setTimeout(() => {
+                    const genBtn = document.getElementById('generateResumeBtn');
+                    if (genBtn) {
+                        genBtn.onclick = async function() {
+                            genBtn.disabled = true;
+                            genBtn.textContent = 'Generating...';
+                            const genFormData = new FormData();
+                            genFormData.append('resume', fileInput.files[0]);
+                            genFormData.append('jobDescription', jd);
+                            try {
+                                const genResp = await fetch('/api/generate-resume', {
+                                    method: 'POST',
+                                    body: genFormData
+                                });
+                                if (!genResp.ok) throw new Error('Failed to generate new resume');
+                                const genData = await genResp.json();
+                                document.querySelector('.suggestions').innerHTML += '<br><b>New Resume:</b><br><textarea style="width:100%;min-height:120px">' + (genData.newResume ?? 'N/A') + '</textarea>';
+                            } catch (err) {
+                                document.querySelector('.suggestions').innerHTML += '<br>Error: ' + err.message;
+                            } finally {
+                                genBtn.disabled = false;
+                                genBtn.textContent = 'Generate New Resume with Keywords';
+                            }
+                        };
+                    }
+                }, 100);
+            }
+        } catch (err) {
+            document.getElementById('result').style.display = 'block';
+            document.querySelector('.score').textContent = '';
+            document.querySelector('.suggestions').textContent = 'Error: ' + err.message;
+        } finally {
+            button.disabled = false;
+            button.textContent = 'Analyze Resume';
+        }
+    });
+    </script>
+</body>
+</html>
